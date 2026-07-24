@@ -59,6 +59,10 @@ _SSTATE_SERVER_DISTRO =		$(shell if   test -e /etc/lsb-release;    then ${__SSTA
 					elif test -e /etc/debian_version; then ${__SSTATE_SERVER_DISTRO_DEB}; \
 					else echo ""; fi)
 
+SSTATE_SERVER_EXTRAWHITE = \
+	SSTATE_SERVER_PATH SSTATE_SERVER_SESSION SSTATE_SERVER_API \
+	BB_GENERATE_MIRROR_TARBALLS
+
 # TODO: this assumes gitlab ci variables
 SSTATE_SERVER_BUILD_URI ?=	${CI_JOB_URL}
 
@@ -80,10 +84,18 @@ sstate-session:	FORCE
 	${Q}$(call _sstate_server_curl,,/v1/session/new,${SSTATE_SERVER_SESSION_NEW_PARAMS} --output ${_SSTATE_SERVER_SESSION_FILE}.tmp)
 
 	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.mk
+	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.sh
 	@install -m 0600 /dev/null ${_SSTATE_SERVER_SESSION_FILE}.mk
+	@install -m 0600 /dev/null ${_SSTATE_SERVER_SESSION_FILE}.sh
+
 	@echo 'export SSTATE_SERVER_API = ${SSTATE_SERVER_API}'		                                              > ${_SSTATE_SERVER_SESSION_FILE}.mk
 	@sed 's!^session=\([0-9a-zA-Z]\+\)!export SSTATE_SERVER_SESSION = \1!p;d' ${_SSTATE_SERVER_SESSION_FILE}.tmp >> ${_SSTATE_SERVER_SESSION_FILE}.mk
 	@sed 's!^dlpath=\([0-9a-zA-Z]\+\)!export SSTATE_SERVER_PATH = \1!p;d'     ${_SSTATE_SERVER_SESSION_FILE}.tmp >> ${_SSTATE_SERVER_SESSION_FILE}.mk
+
+	@sed 's! = !=!' < ${_SSTATE_SERVER_SESSION_FILE}.mk > ${_SSTATE_SERVER_SESSION_FILE}.sh
+	@echo 'BB_ENV_PASSTHROUGH_ADDITIONS="$${BB_ENV_PASSTHROUGH_ADDITIONS} ${SSTATE_SERVER_EXTRAWHITE}"' >> ${_SSTATE_SERVER_SESSION_FILE}.sh
+	@echo 'export BB_ENV_PASSTHROUGH_ADDITIONS' >> ${_SSTATE_SERVER_SESSION_FILE}.sh
+
 	@url=`sed 's!^app_uri=\(.\+\)!\1!p;d' ${_SSTATE_SERVER_SESSION_FILE}.tmp`; printf "session created at %s\n" "$${url:-${SSTATE_SERVER_API}}"
 	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.tmp
 
@@ -121,6 +133,7 @@ sstate-check:	FORCE
 sstate-close:	FORCE
 	-${Q}$(call sstate_server_curl,/v1/session/close,-X POST)
 	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.mk
+	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.sh
 	@echo 'export SSTATE_SERVER_API = ${SSTATE_SERVER_API}'  > ${_SSTATE_SERVER_SESSION_FILE}.mk
 
 endif
