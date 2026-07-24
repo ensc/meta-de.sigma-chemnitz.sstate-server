@@ -27,6 +27,9 @@ sstate-check:
 
 sstate-session-try:	$(if ${SSTATE_SERVER_TOKEN}${SSTATE_SERVER_API},sstate-session)
 
+FORCE:
+.PHONY:	FORCE
+
 ## Step 1: create the session; this requires SSTATE_SERVER_TOKEN
 ifeq (${SSTATE_SERVER_TOKEN},)
 
