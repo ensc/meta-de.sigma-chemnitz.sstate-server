@@ -78,7 +78,9 @@ sstate-session:	FORCE
 	@mkdir -p '$(dir ${_SSTATE_SERVER_SESSION_FILE})'
 	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.tmp
 	${Q}$(call _sstate_server_curl,,/v1/session/new,${SSTATE_SERVER_SESSION_NEW_PARAMS} --output ${_SSTATE_SERVER_SESSION_FILE}.tmp)
+
 	@rm -f ${_SSTATE_SERVER_SESSION_FILE}.mk
+	@install -m 0600 /dev/null ${_SSTATE_SERVER_SESSION_FILE}.mk
 	@echo 'export SSTATE_SERVER_API = ${SSTATE_SERVER_API}'		                                              > ${_SSTATE_SERVER_SESSION_FILE}.mk
 	@sed 's!^session=\([0-9a-zA-Z]\+\)!export SSTATE_SERVER_SESSION = \1!p;d' ${_SSTATE_SERVER_SESSION_FILE}.tmp >> ${_SSTATE_SERVER_SESSION_FILE}.mk
 	@sed 's!^dlpath=\([0-9a-zA-Z]\+\)!export SSTATE_SERVER_PATH = \1!p;d'     ${_SSTATE_SERVER_SESSION_FILE}.tmp >> ${_SSTATE_SERVER_SESSION_FILE}.mk
